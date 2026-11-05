@@ -27,8 +27,9 @@ Write measurements use temporary files that are removed after every pass. Add
 `--synchronize` to include an `fsync` call in the measured interval; without it,
 results may primarily reflect operating-system buffering.
 
-Summary mode preserves every raw observation and adds minimum, median, maximum,
-median absolute deviation (MAD), relative MAD, relative range, total bytes,
+Summary mode preserves every raw observation and adds minimum, nearest-rank
+lower-quartile, median, and maximum throughput, median absolute deviation (MAD),
+relative MAD, relative range, total bytes,
 total elapsed time, median and nearest-rank p95 pass duration, aggregate
 throughput, and minimum and maximum bytes per pass. `consistent_transfer_size`
 is true only when every retained pass moved the same number of bytes. A false
@@ -51,5 +52,8 @@ Pass-duration p95 exposes slower observed passes without converting them into a
 rate. It is coarse for small sample counts and includes caching, scheduling,
 filesystem, synchronization, and device effects. It is most comparable when
 transfer sizes and measurement settings are consistent across passes.
+The lower-quartile rate shows the slower side of the observed pass distribution
+without relying only on the minimum. With few passes it is coarse, and it does
+not predict future or cold-cache throughput.
 
 Run tests with `PYTHONPATH=src python3 -m unittest discover -s tests`.

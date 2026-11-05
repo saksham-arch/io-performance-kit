@@ -160,6 +160,16 @@ class SequentialReadTests(unittest.TestCase):
         self.assertEqual(summary.median_elapsed_ns, 10.5)
         self.assertEqual(summary.p95_elapsed_ns, 19)
 
+    def test_lower_quartile_rate_uses_nearest_rank(self) -> None:
+        summary = summarize_throughput(
+            [
+                ReadObservation(rate * 1024 * 1024, 1_000_000_000)
+                for rate in range(1, 21)
+            ]
+        )
+
+        self.assertEqual(summary.first_quartile_mib_per_second, 5)
+
     def test_rejects_empty_throughput_summary(self) -> None:
         with self.assertRaises(ValueError):
             summarize_throughput([])

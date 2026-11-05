@@ -53,6 +53,7 @@ class ThroughputSummary:
     p95_elapsed_ns: int
     aggregate_mib_per_second: float
     minimum_mib_per_second: float
+    first_quartile_mib_per_second: float
     median_mib_per_second: float
     median_absolute_deviation_mib_per_second: float
     relative_median_absolute_deviation: Optional[float]
@@ -156,6 +157,7 @@ def summarize_throughput(
         aggregate_mib_per_second=(total_bytes / (1024 * 1024))
         / (total_elapsed_ns / 1_000_000_000),
         minimum_mib_per_second=rates[0],
+        first_quartile_mib_per_second=rates[ceil(0.25 * len(rates)) - 1],
         median_mib_per_second=middle,
         median_absolute_deviation_mib_per_second=median_absolute_deviation,
         relative_median_absolute_deviation=(
