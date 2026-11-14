@@ -36,6 +36,21 @@ class SequentialReadTests(unittest.TestCase):
         result = ReadObservation(1024 * 1024, 1_000_000_000)
         self.assertEqual(result.mebibytes_per_second, 1.0)
 
+    def test_rejects_file_growth_during_read_pass(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "sample.bin"
+            path.write_bytes(b"abc")
+            calls = iter([0, 10])
+
+            def clock() -> int:
+                tick = next(calls)
+                if tick == 10:
+                    path.write_bytes(b"abcd")
+                return tick
+
+            with self.assertRaisesRegex(ValueError, "file size changed"):
+                measure_sequential_reads(path, clock=clock)
+
     def test_discards_read_warmup_observations(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "sample.bin"

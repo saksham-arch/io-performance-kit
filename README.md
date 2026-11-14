@@ -15,6 +15,9 @@ The command emits JSON containing per-pass observations. It does not claim to
 evict filesystem caches, so repeated passes may measure cached reads. Use a
 representative file, record the storage environment, and interpret throughput
 in that context.
+Read passes reject a file whose size changes while it is measured. A rewrite
+that preserves file size cannot be detected, so keep the input file stable
+during a run.
 
 `--warmup-passes` performs and discards the requested number of passes before
 recording observations. This can separate one-time setup effects from measured
