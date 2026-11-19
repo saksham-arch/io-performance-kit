@@ -1,6 +1,7 @@
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from io_performance_kit import (
     ReadObservation,
@@ -19,6 +20,50 @@ class FakeClock:
 
 
 class SequentialReadTests(unittest.TestCase):
+    def test_retries_short_writes_and_counts_transferred_bytes(self) -> None:
+        class ShortWriter:
+            def __init__(self) -> None:
+                self.data = bytearray()
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def write(self, data):
+                self.data.extend(data[:2])
+                return min(len(data), 2)
+
+        writer = ShortWriter()
+        with tempfile.TemporaryDirectory() as directory:
+            with patch("io_performance_kit.sequential.tempfile.NamedTemporaryFile", return_value=writer):
+                result = measure_sequential_writes(
+                    directory, total_bytes=5, chunk_size=4,
+                    clock=FakeClock([0, 10]),
+                )[0]
+        self.assertEqual(result.bytes_written, 5)
+        self.assertEqual(bytes(writer.data), bytes(5))
+
+    def test_rejects_write_that_makes_no_progress(self) -> None:
+        class StalledWriter:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def write(self, data):
+                return 0
+
+        with tempfile.TemporaryDirectory() as directory:
+            with patch(
+                "io_performance_kit.sequential.tempfile.NamedTemporaryFile",
+                return_value=StalledWriter(),
+            ):
+                with self.assertRaisesRegex(OSError, "no progress"):
+                    measure_sequential_writes(directory, total_bytes=1)
+
     def test_counts_every_byte_across_passes(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "sample.bin"

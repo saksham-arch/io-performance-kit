@@ -26,6 +26,8 @@ with results rather than treating warm-up and cold-cache measurements as
 equivalent. Summary output includes the configured warm-up count alongside the
 retained observations.
 
+The write loop accounts for short writes and fails if a writer makes no
+progress, so the reported byte count reflects accepted bytes.
 Write measurements use temporary files that are removed after every pass. Add
 `--synchronize` to include an `fsync` call in the measured interval; without it,
 results may primarily reflect operating-system buffering.

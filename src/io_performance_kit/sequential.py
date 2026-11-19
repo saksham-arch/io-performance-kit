@@ -123,8 +123,10 @@ def measure_sequential_writes(
             started = clock()
             while written < total_bytes:
                 next_size = min(len(chunk), total_bytes - written)
-                output.write(chunk[:next_size])
-                written += next_size
+                transferred = output.write(memoryview(chunk)[:next_size])
+                if transferred is None or transferred <= 0:
+                    raise OSError("write made no progress")
+                written += transferred
             if synchronize:
                 os.fsync(output.fileno())
             elapsed = clock() - started
