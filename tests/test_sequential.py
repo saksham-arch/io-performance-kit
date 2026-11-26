@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -94,6 +95,23 @@ class SequentialReadTests(unittest.TestCase):
                 return tick
 
             with self.assertRaisesRegex(ValueError, "file size changed"):
+                measure_sequential_reads(path, clock=clock)
+
+    def test_rejects_same_size_file_replacement_during_read_pass(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "sample.bin"
+            replacement = Path(directory) / "replacement.bin"
+            path.write_bytes(b"abc")
+            replacement.write_bytes(b"xyz")
+            ticks = iter([0, 10])
+
+            def clock() -> int:
+                tick = next(ticks)
+                if tick == 10:
+                    os.replace(replacement, path)
+                return tick
+
+            with self.assertRaisesRegex(ValueError, "file identity changed"):
                 measure_sequential_reads(path, clock=clock)
 
     def test_discards_read_warmup_observations(self) -> None:

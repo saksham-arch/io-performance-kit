@@ -79,15 +79,22 @@ def measure_sequential_reads(
     target = Path(path)
     observations: list[ReadObservation] = []
     for pass_index in range(warmup_passes + passes):
-        expected_bytes = target.stat().st_size
+        before = target.stat()
+        expected_bytes = before.st_size
         total = 0
         started = clock()
         with target.open("rb", buffering=0) as source:
+            opened = os.fstat(source.fileno())
+            if (opened.st_dev, opened.st_ino) != (before.st_dev, before.st_ino):
+                raise ValueError("file identity changed during a read pass")
             while chunk := source.read(chunk_size):
                 total += len(chunk)
         elapsed = clock() - started
-        if total != expected_bytes or target.stat().st_size != expected_bytes:
+        after = target.stat()
+        if total != expected_bytes or after.st_size != expected_bytes:
             raise ValueError("file size changed during a read pass")
+        if (after.st_dev, after.st_ino) != (before.st_dev, before.st_ino):
+            raise ValueError("file identity changed during a read pass")
         if elapsed <= 0:
             raise ValueError("clock must advance during a read")
         if pass_index >= warmup_passes:

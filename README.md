@@ -16,7 +16,8 @@ evict filesystem caches, so repeated passes may measure cached reads. Use a
 representative file, record the storage environment, and interpret throughput
 in that context.
 Read passes reject a file whose size changes while it is measured. A rewrite
-that preserves file size cannot be detected, so keep the input file stable
+that preserves file size cannot be detected, but replacement with a different
+file identity is rejected even when the size matches. Keep the input file stable
 during a run.
 
 `--warmup-passes` performs and discards the requested number of passes before
