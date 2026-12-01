@@ -87,6 +87,10 @@ def measure_sequential_reads(
             opened = os.fstat(source.fileno())
             if (opened.st_dev, opened.st_ino) != (before.st_dev, before.st_ino):
                 raise ValueError("file identity changed during a read pass")
+            if (opened.st_mtime_ns, opened.st_ctime_ns) != (
+                before.st_mtime_ns, before.st_ctime_ns
+            ):
+                raise ValueError("file metadata changed during a read pass")
             while chunk := source.read(chunk_size):
                 total += len(chunk)
         elapsed = clock() - started
@@ -95,6 +99,10 @@ def measure_sequential_reads(
             raise ValueError("file size changed during a read pass")
         if (after.st_dev, after.st_ino) != (before.st_dev, before.st_ino):
             raise ValueError("file identity changed during a read pass")
+        if (after.st_mtime_ns, after.st_ctime_ns) != (
+            before.st_mtime_ns, before.st_ctime_ns
+        ):
+            raise ValueError("file metadata changed during a read pass")
         if elapsed <= 0:
             raise ValueError("clock must advance during a read")
         if pass_index >= warmup_passes:

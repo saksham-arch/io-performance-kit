@@ -15,10 +15,13 @@ The command emits JSON containing per-pass observations. It does not claim to
 evict filesystem caches, so repeated passes may measure cached reads. Use a
 representative file, record the storage environment, and interpret throughput
 in that context.
-Read passes reject a file whose size changes while it is measured. A rewrite
-that preserves file size cannot be detected, but replacement with a different
-file identity is rejected even when the size matches. Keep the input file stable
-during a run.
+Read passes reject a file whose size changes while it is measured. Replacement
+with a different file identity is rejected even when the size matches. Keep
+the input file stable during a run.
+The read loop also compares modification and change timestamps before opening,
+after opening, and after reading to catch many same-size edits. Filesystems may
+have coarse timestamps, and metadata checks cannot prove that the bytes stayed
+unchanged; record the file's provenance when comparing runs.
 
 `--warmup-passes` performs and discards the requested number of passes before
 recording observations. This can separate one-time setup effects from measured

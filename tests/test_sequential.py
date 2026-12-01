@@ -114,6 +114,26 @@ class SequentialReadTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "file identity changed"):
                 measure_sequential_reads(path, clock=clock)
 
+    def test_rejects_same_size_edit_during_read_pass(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "sample.bin"
+            path.write_bytes(b"abc")
+            original = path.stat()
+            ticks = iter([0, 10])
+
+            def clock() -> int:
+                tick = next(ticks)
+                if tick == 10:
+                    path.write_bytes(b"xyz")
+                    os.utime(
+                        path,
+                        ns=(original.st_atime_ns, original.st_mtime_ns + 1_000_000_000),
+                    )
+                return tick
+
+            with self.assertRaisesRegex(ValueError, "file metadata changed"):
+                measure_sequential_reads(path, clock=clock)
+
     def test_discards_read_warmup_observations(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "sample.bin"
