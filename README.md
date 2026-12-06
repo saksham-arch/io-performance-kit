@@ -7,6 +7,7 @@ elapsed time visible.
 ```bash
 python -m io_performance_kit read ./large-test-file.bin --chunk-size 1048576 --passes 3
 python -m io_performance_kit write ./scratch --total-bytes 67108864 --passes 3
+python -m io_performance_kit write ./scratch --total-bytes 67108864 --pattern random --passes 3
 python -m io_performance_kit read ./large-test-file.bin --passes 5 --summary
 python -m io_performance_kit read ./large-test-file.bin --warmup-passes 1 --passes 5 --summary
 ```
@@ -32,6 +33,11 @@ retained observations.
 
 The write loop accounts for short writes and fails if a writer makes no
 progress, so the reported byte count reflects accepted bytes.
+Write passes use a zero-filled buffer by default. `--pattern random` generates
+one random buffer before timing and reuses it for every chunk and pass. This
+avoids timing the generator and can reduce zero-page or compression effects,
+but repeated chunks remain compressible; choose a representative chunk size
+and compare runs only with the same pattern. Each write observation records it.
 Write measurements use temporary files that are removed after every pass. Add
 `--synchronize` to include an `fsync` call in the measured interval; without it,
 results may primarily reflect operating-system buffering.

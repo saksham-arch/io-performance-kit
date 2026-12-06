@@ -171,6 +171,24 @@ class SequentialReadTests(unittest.TestCase):
             measure_sequential_writes("missing", total_bytes=1)
         with self.assertRaises(ValueError):
             measure_sequential_writes("missing", total_bytes=1, warmup_passes=-1)
+        with self.assertRaisesRegex(ValueError, "pattern"):
+            measure_sequential_writes("missing", total_bytes=1, pattern="unknown")
+
+    def test_random_write_pattern_is_generated_once_before_timing(self) -> None:
+        with tempfile.TemporaryDirectory() as directory, patch(
+            "io_performance_kit.sequential.os.urandom", return_value=b"abcd"
+        ) as random_bytes:
+            results = measure_sequential_writes(
+                directory,
+                total_bytes=10,
+                chunk_size=4,
+                passes=2,
+                pattern="random",
+                clock=FakeClock([0, 10, 20, 40]),
+            )
+        random_bytes.assert_called_once_with(4)
+        self.assertEqual([item.pattern for item in results], ["random", "random"])
+        self.assertEqual([item.bytes_written for item in results], [10, 10])
 
     def test_discards_write_warmup_and_removes_both_files(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

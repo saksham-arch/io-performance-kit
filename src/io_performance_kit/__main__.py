@@ -25,6 +25,7 @@ def main() -> None:
     write.add_argument("--passes", type=int, default=1)
     write.add_argument("--warmup-passes", type=int, default=0)
     write.add_argument("--synchronize", action="store_true")
+    write.add_argument("--pattern", choices=("zero", "random"), default="zero")
     write.add_argument("--summary", action="store_true")
     args = parser.parse_args()
 
@@ -43,6 +44,7 @@ def main() -> None:
             passes=args.passes,
             warmup_passes=args.warmup_passes,
             synchronize=args.synchronize,
+            pattern=args.pattern,
         )
     observations = [
         {**asdict(result), "mebibytes_per_second": result.mebibytes_per_second}

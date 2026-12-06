@@ -29,6 +29,7 @@ class WriteObservation:
     bytes_written: int
     elapsed_ns: int
     synchronized: bool
+    pattern: str = "zero"
 
     @property
     def bytes_transferred(self) -> int:
@@ -118,6 +119,7 @@ def measure_sequential_writes(
     passes: int = 1,
     warmup_passes: int = 0,
     synchronize: bool = False,
+    pattern: str = "zero",
     clock: Callable[[], int] = perf_counter_ns,
 ) -> list[WriteObservation]:
     if total_bytes < 1 or chunk_size < 1:
@@ -126,11 +128,14 @@ def measure_sequential_writes(
         raise ValueError("passes must be positive")
     if warmup_passes < 0:
         raise ValueError("warmup_passes must be non-negative")
+    if pattern not in ("zero", "random"):
+        raise ValueError("pattern must be 'zero' or 'random'")
     target = Path(directory)
     if not target.is_dir():
         raise ValueError("directory must exist")
 
-    chunk = bytes(min(chunk_size, total_bytes))
+    buffer_size = min(chunk_size, total_bytes)
+    chunk = bytes(buffer_size) if pattern == "zero" else os.urandom(buffer_size)
     observations: list[WriteObservation] = []
     for pass_index in range(warmup_passes + passes):
         with tempfile.NamedTemporaryFile(dir=target, prefix=".io-perf-", buffering=0) as output:
@@ -148,7 +153,7 @@ def measure_sequential_writes(
         if elapsed <= 0:
             raise ValueError("clock must advance during a write")
         if pass_index >= warmup_passes:
-            observations.append(WriteObservation(written, elapsed, synchronize))
+            observations.append(WriteObservation(written, elapsed, synchronize, pattern))
     return observations
 
 
