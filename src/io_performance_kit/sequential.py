@@ -163,6 +163,12 @@ def summarize_throughput(
     items = list(observations)
     if not items:
         raise ValueError("at least one observation is required")
+    if len({type(item) for item in items}) != 1:
+        raise ValueError("read and write observations require separate summaries")
+    if isinstance(items[0], WriteObservation) and len(
+        {(item.synchronized, item.pattern) for item in items}
+    ) != 1:
+        raise ValueError("write observations must use the same sync and pattern settings")
     rates = sorted(item.mebibytes_per_second for item in items)
     transfer_sizes = [item.bytes_transferred for item in items]
     total_bytes = sum(item.bytes_transferred for item in items)

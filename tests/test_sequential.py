@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 from io_performance_kit import (
     ReadObservation,
+    WriteObservation,
     measure_sequential_reads,
     measure_sequential_writes,
     summarize_throughput,
@@ -226,6 +227,14 @@ class SequentialReadTests(unittest.TestCase):
         )
         self.assertEqual(summary.relative_median_absolute_deviation, 0.5)
         self.assertEqual(summary.relative_range, 1.0)
+
+    def test_rejects_mixed_workloads_in_one_summary(self) -> None:
+        read = ReadObservation(1024, 100)
+        write = WriteObservation(1024, 100, False)
+        with self.assertRaisesRegex(ValueError, "separate summaries"):
+            summarize_throughput([read, write])
+        with self.assertRaisesRegex(ValueError, "same sync and pattern"):
+            summarize_throughput([write, WriteObservation(1024, 100, True)])
 
     def test_median_dispersion_resists_one_slow_pass(self) -> None:
         observations = [

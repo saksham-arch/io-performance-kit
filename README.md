@@ -50,6 +50,9 @@ throughput, and minimum and maximum bytes per pass. `consistent_transfer_size`
 is true only when every retained pass moved the same number of bytes. A false
 value can be intentional, but rate and duration comparisons then describe
 different workloads and should be interpreted accordingly.
+The Python summary API rejects mixed read/write observations and write passes
+with different synchronization or data-pattern settings. Summarize those runs
+separately so a combined rate does not hide a change in workload.
 Relative MAD scales MAD by the median pass rate so variability can be compared
 across throughput levels. It is robust to an isolated extreme pass, so inspect
 the raw samples and range as well rather than treating a low MAD as proof of
