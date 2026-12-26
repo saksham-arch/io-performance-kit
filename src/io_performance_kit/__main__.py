@@ -29,23 +29,26 @@ def main() -> None:
     write.add_argument("--summary", action="store_true")
     args = parser.parse_args()
 
-    if args.command == "read":
-        results = measure_sequential_reads(
-            args.path,
-            chunk_size=args.chunk_size,
-            passes=args.passes,
-            warmup_passes=args.warmup_passes,
-        )
-    else:
-        results = measure_sequential_writes(
-            args.directory,
-            total_bytes=args.total_bytes,
-            chunk_size=args.chunk_size,
-            passes=args.passes,
-            warmup_passes=args.warmup_passes,
-            synchronize=args.synchronize,
-            pattern=args.pattern,
-        )
+    try:
+        if args.command == "read":
+            results = measure_sequential_reads(
+                args.path,
+                chunk_size=args.chunk_size,
+                passes=args.passes,
+                warmup_passes=args.warmup_passes,
+            )
+        else:
+            results = measure_sequential_writes(
+                args.directory,
+                total_bytes=args.total_bytes,
+                chunk_size=args.chunk_size,
+                passes=args.passes,
+                warmup_passes=args.warmup_passes,
+                synchronize=args.synchronize,
+                pattern=args.pattern,
+            )
+    except (OSError, ValueError) as error:
+        parser.error(str(error))
     observations = [
         {**asdict(result), "mebibytes_per_second": result.mebibytes_per_second}
         for result in results

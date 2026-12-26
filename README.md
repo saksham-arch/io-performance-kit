@@ -75,3 +75,5 @@ without relying only on the minimum. With few passes it is coarse, and it does
 not predict future or cold-cache throughput.
 
 Run tests with `PYTHONPATH=src python3 -m unittest discover -s tests`.
+The CLI reports invalid options and file errors as usage errors without a Python
+traceback; the measurement API still raises those exceptions for callers.

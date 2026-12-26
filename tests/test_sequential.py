@@ -1,8 +1,11 @@
 import os
+from contextlib import redirect_stderr
+from io import StringIO
 from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
+from io_performance_kit.__main__ import main
 
 from io_performance_kit import (
     ReadObservation,
@@ -22,6 +25,16 @@ class FakeClock:
 
 
 class SequentialReadTests(unittest.TestCase):
+    def test_cli_reports_invalid_read_configuration_without_traceback(self) -> None:
+        errors = StringIO()
+        with patch(
+            "sys.argv", ["io-performance-kit", "read", "missing", "--passes", "0"]
+        ), redirect_stderr(errors), self.assertRaises(SystemExit) as exit_context:
+            main()
+        self.assertEqual(exit_context.exception.code, 2)
+        self.assertIn("passes must be positive", errors.getvalue())
+        self.assertNotIn("Traceback", errors.getvalue())
+
     def test_retries_short_writes_and_counts_transferred_bytes(self) -> None:
         class ShortWriter:
             def __init__(self) -> None:
